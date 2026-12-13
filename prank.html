@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow" />
+<title>摸鱼运维后台</title>
+<style>
+  :root {
+    --md-primary: #6750a4; --md-on-primary: #fff;
+    --md-primary-container: #eaddff; --md-on-primary-container: #21005d;
+    --md-secondary-container: #e8def8; --md-on-secondary-container: #1d192b;
+    --md-surface: #fef7ff; --md-on-surface: #1d1b20;
+    --md-surface-variant: #e7e0ec; --md-on-surface-variant: #49454f;
+    --md-outline: #79747e;
+    --md-error: #b3261e; --md-error-container: #f9dedc; --md-on-error-container: #410e0b;
+    --md-success: #1a7f37; --md-success-container: #d1fadf;
+    --radius-full: 999px; --radius-md: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--md-surface); color: var(--md-on-surface);
+    font-family: "Roboto", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    font-size: 14px; line-height: 1.5; padding: 24px 16px 96px;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  .header { display: flex; justify-content: space-between; align-items: center; margin: 8px 0 20px; }
+  h1 { font-size: 24px; font-weight: 500; margin: 0; }
+  .sub-h { margin: 4px 0 0; font-size: 12px; color: var(--md-on-surface-variant); }
+  .icon-btn {
+    background: transparent; border: none; cursor: pointer; font-size: 22px; width: 44px; height: 44px;
+    border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: background .2s, transform .4s;
+  }
+  .icon-btn:active { background: rgba(0,0,0,.08); transform: rotate(360deg); }
+
+  .card {
+    background: #fff; border-radius: 24px; padding: 24px; margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 4px 12px rgba(0,0,0,.08);
+  }
+  .card-title { font-size: 16px; font-weight: 500; margin: 0 0 8px; }
+  .desc { font-size: 13px; color: var(--md-on-surface-variant); margin: 0 0 16px; }
+
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .tag { display: inline-block; padding: 4px 10px; border-radius: var(--radius-full); font-size: 12px; background: var(--md-surface-variant); color: var(--md-on-surface-variant); }
+  .tag.success { background: var(--md-success-container); color: var(--md-success); }
+  .tag.error { background: var(--md-error-container); color: var(--md-error); }
+  .tag.info { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
+  .tag.tap { cursor: pointer; user-select: none; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .grid:last-child { margin-bottom: 0; }
+  .stat-box { background: var(--md-surface); border-radius: var(--radius-md); padding: 16px; min-width: 0; }
+  .stat-box.warn { background: var(--md-error-container); }
+  .stat-box.warn * { color: var(--md-on-error-container) !important; }
+  .stat-label { font-size: 13px; color: var(--md-on-surface-variant); margin-bottom: 8px; }
+  .stat-value { font-size: 24px; font-weight: 500; color: var(--md-primary); margin-bottom: 4px; word-break: break-all; }
+  .stat-sub { font-size: 12px; color: var(--md-on-surface-variant); }
+
+  button.primary {
+    padding: 10px 20px; border: none; border-radius: var(--radius-full); background: var(--md-primary);
+    color: var(--md-on-primary); font-size: 14px; font-weight: 500; cursor: pointer; transition: transform .25s cubic-bezier(.2,0,0,1), box-shadow .2s;
+  }
+  button.primary:active { box-shadow: 0 2px 6px rgba(103,80,164,.3); }
+  button.primary:disabled { background: var(--md-surface-variant); color: var(--md-on-surface-variant); cursor: not-allowed; }
+  .btn-zone { position: relative; height: 44px; }
+  .btn-zone button { position: absolute; left: 0; top: 2px; }
+
+  .result { margin-top: 16px; padding: 12px 14px; border-radius: 12px; font-size: 13px; background: var(--md-surface-variant); white-space: pre-line; word-break: break-word; }
+  .result.ok { background: var(--md-success-container); color: #0b3a10; }
+
+  .item { display: flex; flex-direction: column; padding: 12px 0; border-bottom: 1px solid var(--md-surface-variant); cursor: pointer; }
+  .item:last-child { border-bottom: none; }
+  .item:active { background: rgba(103,80,164,.06); }
+  .item-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .item-name { font-size: 14px; font-weight: 500; word-break: break-all; }
+  .item-meta { font-size: 12px; color: var(--md-on-surface-variant); }
+
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--md-surface-variant); }
+  .row:last-of-type { border-bottom: none; }
+  .row b { display: block; font-weight: 500; }
+  .row small { color: var(--md-on-surface-variant); font-size: 12px; }
+  .switch { position: relative; width: 52px; height: 32px; flex: none; }
+  .switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 2; }
+  .switch .track { position: absolute; inset: 0; border-radius: var(--radius-full); border: 2px solid var(--md-outline); background: var(--md-surface-variant); transition: all .2s; }
+  .switch .thumb { position: absolute; top: 8px; left: 8px; width: 16px; height: 16px; border-radius: 50%; background: var(--md-outline); transition: all .2s; }
+  .switch input:checked ~ .track { background: var(--md-primary); border-color: var(--md-primary); }
+  .switch input:checked ~ .thumb { left: 24px; top: 4px; width: 24px; height: 24px; background: var(--md-on-primary); }
+  input[type="range"] { width: 100%; accent-color: var(--md-primary); margin: 8px 0 0; }
+  .caf-label { text-align: center; font-size: 18px; font-weight: 500; color: var(--md-primary); margin-top: 4px; }
+
+  .foot { padding: 4px 8px 24px; text-align: center; font-size: 12px; color: var(--md-on-surface-variant); line-height: 1.8; }
+
+  .fab {
+    position: fixed; right: 16px; bottom: 20px; z-index: 50; border: none; cursor: pointer;
+    padding: 14px 20px; border-radius: 16px; background: var(--md-primary-container); color: var(--md-on-primary-container);
+    font-size: 14px; font-weight: 500; box-shadow: 0 4px 12px rgba(0,0,0,.2);
+  }
+  .toast {
+    position: fixed; left: 16px; right: 16px; bottom: 84px; max-width: 480px; margin: 0 auto; z-index: 60;
+    padding: 14px 16px; border-radius: 4px; background: #322f35; color: #f5eff7; font-size: 14px;
+    opacity: 0; transform: translateY(12px); pointer-events: none; transition: all .2s;
+  }
+  .toast.show { opacity: 1; transform: none; }
+
+  /* 老板键：假表格 */
+  .boss { position: fixed; inset: 0; z-index: 100; background: #fff; color: #222; font-family: Calibri, Arial, "Noto Sans SC", sans-serif; overflow: auto; }
+  .boss-bar { background: #217346; color: #fff; padding: 10px 14px; font-size: 14px; }
+  .boss-sub { background: #f3f3f3; padding: 6px 14px; font-size: 12px; border-bottom: 1px solid #ddd; color: #555; }
+  .boss table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .boss th, .boss td { border: 1px solid #d4d4d4; padding: 6px 10px; text-align: right; white-space: nowrap; }
+  .boss th { background: #f3f3f3; font-weight: 400; color: #555; text-align: center; }
+  .boss td:first-child { text-align: left; background: #fafafa; }
+
+  .rain { position: fixed; inset: 0; pointer-events: none; z-index: 90; overflow: hidden; }
+  .drop { position: absolute; top: -40px; font-size: 28px; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .drop { display: none; } button.primary { transition: none; } }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <h1>摸鱼运维后台</h1>
+        <div class="sub-h">纯恶搞页面 · 不连接任何后端</div>
+      </div>
+      <button class="icon-btn" id="refreshBtn" title="刷新（没用）">↻</button>
+    </div>
+
+    <div class="card">
+      <div class="tags">
+        <span class="tag tap" id="verTag">版本 摸鱼-9.9.9</span>
+        <span class="tag success">存储桶已绑定（绑在椅子腿上）</span>
+        <span class="tag info">定时清理 每周五 17:59</span>
+        <span class="tag error" id="onlineTag">在线摸鱼 0 人</span>
+      </div>
+      <div class="grid">
+        <div class="stat-box">
+          <div class="stat-label">待下载的文件</div>
+          <div class="stat-value" id="sFiles">0</div>
+          <div class="stat-sub">其中 99% 是表情包</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">占用空间</div>
+          <div class="stat-value" id="sSpace">0 GB</div>
+          <div class="stat-sub">其中 41.9 GB 是猫图</div>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="stat-box warn">
+          <div class="stat-label">待清理</div>
+          <div class="stat-value">∞</div>
+          <div class="stat-sub">清理完又会长出来</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">进行中</div>
+          <div class="stat-value" id="sBusy">0</div>
+          <div class="stat-sub">正在假装很忙</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">清理</div>
+      <p class="desc">每小时自动执行一次（前提是清洁工醒着）。</p>
+      <div class="btn-zone" id="zone"><button class="primary" id="sweepBtn">立即清理</button></div>
+      <div class="result" id="sweepOut" hidden></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">存储桶自检</div>
+      <p class="desc">写入、读取、删除一个临时对象，顺便关心一下桶的心情。</p>
+      <button class="primary" id="testBtn">运行自检</button>
+      <div class="result" id="testOut" hidden></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">最近的文件</div>
+      <p class="desc">点一下可以查看机密详情。</p>
+      <div id="list"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">设置</div>
+      <div class="row">
+        <div><b>摸鱼模式</b><small>开启后网页标题伪装成表格</small></div>
+        <label class="switch"><input type="checkbox" id="swDisguise" /><span class="track"></span><span class="thumb"></span></label>
+      </div>
+      <div class="row">
+        <div><b>自动摸鱼</b><small>数字会自己乱跳，显得很忙</small></div>
+        <label class="switch"><input type="checkbox" id="swAuto" /><span class="track"></span><span class="thumb"></span></label>
+      </div>
+      <div style="padding-top:12px">
+        <b style="font-weight:500">咖啡因含量</b>
+        <input type="range" id="caf" min="0" max="100" value="40" />
+        <div class="caf-label" id="cafLabel"></div>
+      </div>
+    </div>
+
+    <div class="foot">
+      此页面不会显示文件名，也不会显示你的工资。<br />
+      本页面纯属虚构，如有雷同，说明你也在摸鱼。
+    </div>
+  </div>
+
+  <button class="fab" id="bossBtn">老板键 (Esc)</button>
+  <div class="toast" id="toast"></div>
+  <div class="rain" id="rain"></div>
+
+  <div class="boss" id="boss" hidden>
+    <div class="boss-bar">Q3 季度汇总.xlsx - Excel</div>
+    <div class="boss-sub">公式栏：=SUM(B2:E2)　　（点击任意位置返回）</div>
+    <table>
+      <tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th></tr>
+      <tr><td>1</td><td>项目</td><td>一月</td><td>二月</td><td>三月</td></tr>
+      <tr><td>2</td><td>采购</td><td>12,480</td><td>13,102</td><td>11,986</td></tr>
+      <tr><td>3</td><td>差旅</td><td>3,215</td><td>2,870</td><td>4,016</td></tr>
+      <tr><td>4</td><td>办公用品</td><td>1,044</td><td>980</td><td>1,127</td></tr>
+      <tr><td>5</td><td>培训</td><td>5,600</td><td>0</td><td>5,600</td></tr>
+      <tr><td>6</td><td>杂项</td><td>732</td><td>801</td><td>690</td></tr>
+      <tr><td>7</td><td>合计</td><td>23,071</td><td>17,753</td><td>23,419</td></tr>
+    </table>
+  </div>
+
+  <script>
+  (function () {
+    const $ = (id) => document.getElementById(id);
+    const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let toastTimer = null;
+
+    function toast(msg) {
+      const b = $("toast");
+      b.textContent = msg; b.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => b.classList.remove("show"), 2400);
+    }
+
+    // 表情雨
+    function rain(emojis, n) {
+      if (reduce) return;
+      const box = $("rain");
+      for (let i = 0; i < n; i++) {
+        const d = document.createElement("span");
+        d.className = "drop";
+        d.textContent = pick(emojis);
+        d.style.left = rand(0, 94) + "%";
+        d.style.animationDuration = (2 + Math.random() * 2.5) + "s";
+        d.style.animationDelay = (Math.random() * 0.8) + "s";
+        box.appendChild(d);
+        setTimeout(() => d.remove(), 5500);
+      }
+    }
+
+    // 数字滚动
+    function countUp(el, to, fmt, ms) {
+      const start = performance.now();
+      function step(now) {
+        const p = Math.min(1, (now - start) / ms);
+        el.textContent = fmt(Math.round(to * (1 - Math.pow(1 - p, 3))));
+        if (p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+    const fmtInt = (n) => n.toLocaleString("zh-CN");
+    let files = 1048576, busy = 7, online = 128;
+    function paintStats(animate) {
+      if (animate && !reduce) {
+        countUp($("sFiles"), files, fmtInt, 900);
+        countUp($("sBusy"), busy, String, 900);
+      } else {
+        $("sFiles").textContent = fmtInt(files);
+        $("sBusy").textContent = busy;
+      }
+      $("sSpace").textContent = "42.0 GB";
+      $("onlineTag").textContent = "在线摸鱼 " + online + " 人";
+    }
+    paintStats(true);
+
+    // 刷新按钮：什么也不会发生
+    $("refreshBtn").addEventListener("click", () => toast(pick([
+      "已刷新。什么都没变，但你心里踏实了。",
+      "刷新成功！数据和上次一模一样。",
+      "服务器说：别催了，在摸鱼。"
+    ])));
+
+    // 点版本号 5 次触发彩蛋
+    let taps = 0, tapTimer = null;
+    $("verTag").addEventListener("click", () => {
+      taps++;
+      clearTimeout(tapTimer);
+      tapTimer = setTimeout(() => { taps = 0; }, 1200);
+      if (taps >= 5) {
+        taps = 0;
+        rain(["🐟", "🎉", "☕", "🐱", "💤"], 40);
+        toast("解锁成就：手速达人 🏆");
+      }
+    });
+
+    // 会躲的“立即清理”按钮：前两次躲开，第三次才肯被点
+    let dodge = 0, running = false;
+    const sweepBtn = $("sweepBtn");
+    sweepBtn.addEventListener("click", async () => {
+      if (running) return;
+      if (dodge < 2) {
+        dodge++;
+        const zone = $("zone");
+        const max = Math.max(0, zone.clientWidth - sweepBtn.offsetWidth);
+        sweepBtn.style.transform = "translateX(" + rand(Math.floor(max * 0.4), max) + "px)";
+        toast(pick(["按钮：我今天不想被点。", "按钮：你再点一次试试？", "按钮：别追了，追不上的。"]));
+        return;
+      }
+      running = true; dodge = 0;
+      sweepBtn.style.transform = "translateX(0)";
+      sweepBtn.disabled = true;
+      const out = $("sweepOut"); out.hidden = false; out.className = "result"; out.textContent = "";
+      const n = rand(900000, 1100000);
+      const lines = [
+        "正在叫醒清洁工……",
+        "清洁工说：再睡五分钟。",
+        "扫描 " + fmtInt(n) + " 个对象……",
+        "发现 3 个 bug，已放生。",
+        "删除了 0 个文件，顺手删掉了你的焦虑。"
+      ];
+      for (const l of lines) { out.textContent += (out.textContent ? "\n" : "") + l; await sleep(reduce ? 0 : 650); }
+      out.className = "result ok";
+      out.textContent += "\n清理完成 ✅ 摸鱼时长 +1 分钟";
+      rain(["🧹", "✨"], 16);
+      sweepBtn.disabled = false; running = false;
+    });
+
+    // 自检
+    let testing = false;
+    $("testBtn").addEventListener("click", async () => {
+      if (testing) return;
+      testing = true; $("testBtn").disabled = true;
+      const out = $("testOut"); out.hidden = false; out.className = "result"; out.textContent = "";
+      const lines = [
+        "正在叫醒存储桶……",
+        "写入 " + rand(80, 400) + " ms ✔",
+        "读取 " + rand(60, 300) + " ms ✔（中途走神了一下）",
+        "删除 " + rand(30, 200) + " ms ✔",
+        "桶说它想休息一下，已批准。"
+      ];
+      for (const l of lines) { out.textContent += (out.textContent ? "\n" : "") + l; await sleep(reduce ? 0 : 550); }
+      out.className = "result ok";
+      out.textContent += "\n读写正常（大概）";
+      $("testBtn").disabled = false; testing = false;
+    });
+
+    // 文件列表
+    const FILES = [
+      ["期末论文_最终版_真的最终版_改3.docx", "12.3 MB", "有效", "success", "已被导师打回 7 次"],
+      ["不要打开.zip", "666 KB", "已过期", "error", "里面其实是一张猫图"],
+      ["老板的周报(摸鱼版).xlsx", "88 KB", "收尾中", "info", "正在假装很忙"],
+      ["猫.jpg ×9999", "4.2 GB", "有效", "success", "每张都是同一只猫"],
+      ["薛定谔的文件.bin", "?? B", "薛定谔", "info", "打开之前既存在又不存在"],
+      ["下班.exe", "0 B", "孤立文件", "error", "等了一整天，没人点它"]
+    ];
+    const QUIPS = [
+      "机密已泄露，现在你必须保密。",
+      "这个文件很害羞，不想被看。",
+      "已发送给老板。开玩笑的，没有。",
+      "检测到你在认真阅读，建议去喝水。",
+      "文件说：别看我，我只是个路过的。"
+    ];
+    const list = $("list");
+    FILES.forEach((f) => {
+      const row = document.createElement("div"); row.className = "item";
+      const head = document.createElement("div"); head.className = "item-head";
+      const name = document.createElement("span"); name.className = "item-name"; name.textContent = f[0];
+      const tag = document.createElement("span"); tag.className = "tag " + f[3]; tag.textContent = f[2];
+      head.appendChild(name); head.appendChild(tag);
+      const meta = document.createElement("div"); meta.className = "item-meta"; meta.textContent = f[1] + " · " + f[4];
+      row.appendChild(head); row.appendChild(meta);
+      row.addEventListener("click", () => toast(pick(QUIPS)));
+      list.appendChild(row);
+    });
+
+    // 设置
+    const TITLE = document.title;
+    $("swDisguise").addEventListener("change", (e) => {
+      document.title = e.target.checked ? "Q3 季度汇总.xlsx - Excel" : TITLE;
+      toast(e.target.checked ? "已伪装成表格，同事路过也看不出来。" : "已恢复原形。");
+    });
+    let autoTimer = null;
+    $("swAuto").addEventListener("change", (e) => {
+      clearInterval(autoTimer); autoTimer = null;
+      if (e.target.checked) {
+        toast("自动摸鱼已开启，数字开始乱跳。");
+        autoTimer = setInterval(() => {
+          files += rand(-300, 900); busy = rand(3, 42); online = rand(90, 260);
+          paintStats(false);
+        }, 1500);
+      }
+    });
+    const CAF = [
+      [10, "灵魂出窍 👻"], [30, "还在加载 ⏳"], [55, "勉强营业 ☕"],
+      [80, "精神抖擞 💪"], [95, "手抖但自信 ⚡"], [101, "已突破光速 🚀"]
+    ];
+    function paintCaf() {
+      const v = Number($("caf").value);
+      $("cafLabel").textContent = v + "% · " + CAF.find((c) => v < c[0])[1];
+    }
+    $("caf").addEventListener("input", paintCaf);
+    paintCaf();
+
+    // 老板键
+    function boss(on) { $("boss").hidden = !on; }
+    $("bossBtn").addEventListener("click", () => boss(true));
+    $("boss").addEventListener("click", () => boss(false));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") boss($("boss").hidden); });
+  })();
+  </script>
+</body>
+</html>
